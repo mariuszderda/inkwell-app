@@ -1,0 +1,8 @@
+services:
+  web:
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    user: "1000:1000"
+    environment:
+      DEBUG: "True"
+    volumes:
+      - ./app/my_medium:/app/my_medium
