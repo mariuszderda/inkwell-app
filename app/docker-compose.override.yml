@@ -1,0 +1,18 @@
+services:
+  web:
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      DEBUG: "True"
+    develop:
+      watch:
+        - action: sync
+          path: ./app/my_medium
+          target: /app/my_medium
+          ignore:
+            - "**/__pycache__/"
+            - "**/*.pyc"
+            - "**/staticfiles/"
+        - action: rebuild
+          path: ./app/pyproject.toml
+        - action: rebuild
+          path: ./app/uv.lock
