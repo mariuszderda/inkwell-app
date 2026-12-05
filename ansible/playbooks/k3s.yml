@@ -3,6 +3,7 @@
   become: true
   gather_facts: false
   roles:
+    - pgdata_disk
     - k3s_server
 
 - name: k3s-workery
@@ -32,4 +33,3 @@
         mode: "0600"
       delegate_to: localhost
       become: false
-

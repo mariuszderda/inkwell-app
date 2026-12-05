@@ -24,7 +24,7 @@ spec:
                 name: postgres-credentials
           env:
             - name: PGDATA
-              value: /var/lib/postgresql/data
+              value: /var/lib/postgresql/data/pgdata
           volumeMounts:
             - mountPath: /var/lib/postgresql/data
               name: data
@@ -41,6 +41,7 @@ spec:
         name: data
       spec:
         accessModes: ["ReadWriteOnce"]
+        storageClassName: pgdata
         resources:
           requests:
-            storage: 1Gi
+            storage: {{ gcp_pgdata_size_gb }}Gi

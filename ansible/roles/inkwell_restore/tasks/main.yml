@@ -1,11 +1,11 @@
-- name: Czy klaster ma już dane? (znacznik)
-  ansible.builtin.command: k3s kubectl get configmap restore-done -n inkwell
-  register: marker
-  changed_when: false
-  failed_when: false
+# - name: Czy klaster ma już dane? (znacznik)
+#   ansible.builtin.command: k3s kubectl get configmap restore-done -n inkwell
+#   register: marker
+#   changed_when: false
+#   failed_when: false
 
 - name: Odtwarzanie na świeżym klastrze
-  when: marker.rc != 0
+  when: db_was_empty | bool
   block:
     - name: Czy istnieje backup?
       ansible.builtin.command: gcloud storage ls gs://{{ gcp_backup_bucket }}/latest.dump
@@ -27,8 +27,3 @@
       ansible.builtin.file:
         path: /tmp/latest.dump
         state: absent
-
-    - name: Zapisz znacznik
-      ansible.builtin.command: >-
-        k3s kubectl create configmap restore-done -n inkwell
-        --from-literal=restored={{ backup.rc == 0 }}

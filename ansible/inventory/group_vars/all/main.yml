@@ -10,13 +10,19 @@ gcp_subnet_cidr: 10.10.0.0/24
 gcp_static_ip_name: inkwell-ip
 gcp_backup_bucket: "{{ gcp_project }}-inkwell-backups"
 
+# gcp storage
+gcp_pgdata_disk: inkwell-pgdata
+gcp_pgdata_size_gb: 10
+gcp_pgdata_selflink: "{{ gcp_api }}/zones/{{ gcp_zone }}/disks/{{ gcp_pgdata_disk }}"
+pgdata_mount: /mnt/pgdata
+
 gcp_api: "https://www.googleapis.com/compute/v1/projects/{{ gcp_project }}"
 gcp_network_selflink: "{{ gcp_api }}/global/networks/{{ gcp_network_name }}"
 gcp_subnet_selflink: "{{ gcp_api }}/regions/{{ gcp_region }}/subnetworks/{{ gcp_subnet_name }}"
 
 gcp_nodes_sa: "inkwell-nodes@{{ gcp_project }}.iam.gserviceaccount.com"
 
-admin_cidr: "31.175.168.22/32"
+admin_cidr: "77.222.229.186/32"
 
 k3s_token: "{{ vault_k3s_token }}"
 k3s_version: "v1.37.2+k3s1"

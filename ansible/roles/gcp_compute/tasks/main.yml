@@ -14,12 +14,7 @@
       role: "{{ item.role }}"
     metadata:
       enable-oslogin: "TRUE"
-    disks:
-      - boot: true
-        auto_delete: true
-        initialize_params:
-          source_image: "{{ gcp_image }}"
-          disk_size_gb: "{{ gcp_disk_size_gb }}"
+    disks: "{{ boot_disk + (pgdata_disk if item.pgdata else []) }}"
     network_interfaces:
       - subnetwork:
           selfLink: "{{ gcp_subnet_selflink }}"
@@ -37,6 +32,18 @@
     nat_ephemeral:
       - name: External NAT
         type: ONE_TO_ONE_NAT
+    boot_disk:
+      - boot: true
+        auto_delete: true
+        initialize_params:
+          source_image: "{{ gcp_image }}"
+          disk_size_gb: "{{ gcp_disk_size_gb }}"
+    pgdata_disk:
+      - boot: false
+        auto_delete: false
+        device_name: pgdata
+        source:
+          selfLink: "{{ gcp_pgdata_selflink }}"
   loop: "{{ gcp_nodes }}"
   loop_control:
     label: "{{ item.name }}"

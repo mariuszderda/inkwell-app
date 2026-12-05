@@ -22,3 +22,11 @@
           condition:
             age_days: 14
     state: present
+
+- name: Dysk na dane Postgresa (przeżywa odbudowę klastra)
+  google.cloud.gcp_compute_disk:
+    name: "{{ gcp_pgdata_disk }}"
+    zone: "{{ gcp_zone }}"
+    size_gb: "{{ gcp_pgdata_size_gb }}"
+    type: pd-balanced
+    state: present

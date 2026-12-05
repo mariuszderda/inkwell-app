@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pgdata
+spec:
+  capacity:
+    storage: {{ gcp_pgdata_size_gb }}Gi
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: pgdata
+  local:
+    path: {{ pgdata_mount }}
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: ["{{ groups['role_k3s_master'][0] }}"]

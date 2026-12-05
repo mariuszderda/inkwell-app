@@ -1,0 +1,12 @@
+- name: System plików na dysku (tylko gdy dysk jest pusty)
+  community.general.filesystem:
+    dev: /dev/disk/by-id/google-pgdata
+    fstype: ext4
+
+- name: Zamontuj dysk
+  ansible.posix.mount:
+    path: "{{ pgdata_mount }}"
+    src: /dev/disk/by-id/google-pgdata
+    fstype: ext4
+    opts: defaults,nofail,discard
+    state: mounted

@@ -30,6 +30,18 @@
   ansible.builtin.command: k3s kubectl rollout status statefulset/postgres -n inkwell --timeout=180s
   changed_when: false
 
+- name: Czy baza jest pusta (sprawdzane przed migracjami)
+  ansible.builtin.command: >-
+    k3s kubectl exec -n inkwell postgres-0 --
+    psql -U postgres -d inkwell -tAc
+    "select count(*) from information_schema.tables where table_schema = 'public'"
+  register: db_tables
+  changed_when: false
+
+- name: Zapamiętaj wynik dla roli odtwarzania
+  ansible.builtin.set_fact:
+    db_was_empty: "{{ db_tables.stdout | trim | int == 0 }}"
+
 # tu Redis: apply + rollout status (piszesz sam)
 
 - name: Redis

@@ -123,4 +123,3 @@ jobs:
         run: |
           gcloud compute firewall-rules delete watchdog-ssh-${{ github.run_id }} --quiet \
             || echo "Reguła nie istniała"
-
