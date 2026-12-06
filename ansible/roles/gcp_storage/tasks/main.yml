@@ -1,14 +1,20 @@
-- name: Statyczny zewnętrzny adres IP (dla mastera)
+- name: Statyczne adresy IP węzłów
   google.cloud.gcp_compute_address:
-    name: "{{ gcp_static_ip_name }}"
+    name: "{{ item.ip_name }}"
     region: "{{ gcp_region }}"
     address_type: EXTERNAL
     state: present
-  register: static_ip
+  loop: "{{ gcp_nodes }}"
+  loop_control:
+    label: "{{ item.ip_name }}"
+  register: static_ips
 
-- name: Pokaż adres
+- name: Pokaż adresy
   ansible.builtin.debug:
-    msg: "Statyczny IP klastra: {{ static_ip.address }}"
+    msg: "{{ item.item.name }}: {{ item.address }}"
+  loop: "{{ static_ips.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
 
 - name: Backup Storage
   google.cloud.gcp_storage_bucket:

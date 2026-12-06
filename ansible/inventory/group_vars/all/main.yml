@@ -22,7 +22,7 @@ gcp_subnet_selflink: "{{ gcp_api }}/regions/{{ gcp_region }}/subnetworks/{{ gcp_
 
 gcp_nodes_sa: "inkwell-nodes@{{ gcp_project }}.iam.gserviceaccount.com"
 
-admin_cidr: "77.222.229.186/32"
+admin_cidr: "46.112.84.139/32"
 
 k3s_token: "{{ vault_k3s_token }}"
 k3s_version: "v1.37.2+k3s1"
@@ -43,3 +43,8 @@ app_domain: inkwell-app.duckdns.org
 acme_email: devops.automatyzacja@gmail.com
 acme_server: https://acme-staging-v02.api.letsencrypt.org/directory
 cert_manager_version: "v1.20.5"
+
+gcp_nodes:
+  - { name: k3s-master,   role: k3s-master, ip_name: inkwell-ip,          pgdata: true }
+  - { name: k3s-worker-1, role: k3s-worker, ip_name: inkwell-ip-worker-1, pgdata: false }
+  - { name: k3s-worker-2, role: k3s-worker, ip_name: inkwell-ip-worker-2, pgdata: false }
