@@ -136,6 +136,9 @@ jobs:
       - name: Wdrożenie
         run: ansible-playbook playbooks/app.yml -e app_image_tag=${{ github.sha }}
 
+      - name: Agenty Wazuha
+        run: ansible-playbook playbooks/wazuh-agents.yml
+
       - name: Testy dymne
         run: ansible-playbook playbooks/smoke.yml
 

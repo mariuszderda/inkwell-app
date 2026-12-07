@@ -1,0 +1,78 @@
+- name: Sprawdź, czy podano adres managera i wersję agenta
+  ansible.builtin.assert:
+    that:
+      - wazuh_manager_address | length > 0
+      - wazuh_agent_version | length > 0
+    fail_msg: "Ustaw wazuh_manager_address i wazuh_agent_version (inventory/group_vars/all/wazuh.yml)"
+    quiet: true
+
+- name: Pakiety potrzebne do repozytorium Wazuha
+  ansible.builtin.apt:
+    name: [gnupg, apt-transport-https, curl, python3-debian]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Repozytorium Wazuha
+  ansible.builtin.deb822_repository:
+    name: wazuh
+    types: deb
+    uris: "{{ wazuh_repo_url }}"
+    suites: stable
+    components: main
+    signed_by: "{{ wazuh_gpg_key_url }}"
+    state: present
+  register: wazuh_repo
+
+- name: Odśwież listę pakietów po dodaniu repozytorium
+  ansible.builtin.apt:
+    update_cache: true
+  when: wazuh_repo.changed
+
+- name: Zdejmij blokadę aktualizacji (pozwala zmienić wersję z group_vars)
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: install
+  failed_when: false
+  changed_when: false
+
+- name: Zainstaluj agenta Wazuha w wersji managera
+  ansible.builtin.apt:
+    name: "wazuh-agent={{ wazuh_agent_version }}"
+    state: present
+    allow_downgrade: true
+  environment:
+    WAZUH_MANAGER: "{{ wazuh_manager_address }}"
+    WAZUH_AGENT_NAME: "{{ inventory_hostname }}"
+    WAZUH_AGENT_GROUP: "{{ wazuh_agent_group }}"
+  notify: Restart wazuh-agent
+
+- name: Zablokuj aktualizacje agenta (apt upgrade go nie podniesie)
+  ansible.builtin.dpkg_selections:
+    name: wazuh-agent
+    selection: hold
+
+- name: Adres managera w konfiguracji agenta
+  ansible.builtin.replace:
+    path: /var/ossec/etc/ossec.conf
+    regexp: "<address>.*</address>"
+    replace: "<address>{{ wazuh_manager_address }}</address>"
+  notify: Restart wazuh-agent
+
+- name: Uruchom agenta przy starcie systemu
+  ansible.builtin.systemd_service:
+    name: wazuh-agent
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Zastosuj zmiany przed sprawdzeniem połączenia
+  ansible.builtin.meta: flush_handlers
+
+- name: Czekaj, aż agent połączy się z managerem
+  ansible.builtin.command: grep -q "status='connected'" /var/ossec/var/run/wazuh-agentd.state
+  register: agent_state
+  until: agent_state.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false

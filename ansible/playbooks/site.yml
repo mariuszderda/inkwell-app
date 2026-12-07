@@ -12,3 +12,6 @@
 
 - name: Import test smoke
   ansible.builtin.import_playbook: smoke.yml
+
+- name: Import playbook Wazuh agents
+  ansible.builtin.import_playbook: wazuh-agents.yml
