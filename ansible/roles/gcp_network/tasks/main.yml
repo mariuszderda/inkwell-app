@@ -21,7 +21,7 @@
     allowed:
       - ip_protocol: tcp
         ports: ["22", "6443"]
-    source_ranges: ["{{ admin_cidr }}"]
+    source_ranges: "{{ admin_cidrs }}"
     state: present
 
 - name: Tworzenie reguły firewalla zezwalającej na ruch HTTP
