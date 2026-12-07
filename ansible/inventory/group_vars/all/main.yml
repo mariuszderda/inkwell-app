@@ -22,7 +22,9 @@ gcp_subnet_selflink: "{{ gcp_api }}/regions/{{ gcp_region }}/subnetworks/{{ gcp_
 
 gcp_nodes_sa: "inkwell-nodes@{{ gcp_project }}.iam.gserviceaccount.com"
 
-admin_cidr: "46.112.84.139/32"
+admin_cidrs:
+  - "46.112.84.139/32"
+  - "91.150.222.146/32"
 
 k3s_token: "{{ vault_k3s_token }}"
 k3s_version: "v1.37.2+k3s1"
