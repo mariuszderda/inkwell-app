@@ -59,6 +59,16 @@
     replace: "<address>{{ wazuh_manager_address }}</address>"
   notify: Restart wazuh-agent
 
+- name: Hasło rejestracji agenta
+  ansible.builtin.copy:
+    content: "{{ wazuh_registration_password }}"
+    dest: /var/ossec/etc/authd.pass
+    owner: root
+    group: wazuh
+    mode: "0640"
+  no_log: true
+  when: wazuh_registration_password | length > 0
+
 - name: Uruchom agenta przy starcie systemu
   ansible.builtin.systemd_service:
     name: wazuh-agent
