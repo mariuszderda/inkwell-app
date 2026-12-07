@@ -1,0 +1,3 @@
+# Wazuh (manager w osobnym projekcie GCP, połączony przez VPC peering)
+wazuh_manager_address: "10.20.0.10"
+wazuh_agent_version: "4.14.11-1"

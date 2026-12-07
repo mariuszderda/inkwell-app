@@ -1,0 +1,6 @@
+- name: Agenty Wazuha na węzłach klastra
+  hosts: role_k3s_master:role_k3s_worker
+  become: true
+  gather_facts: false
+  roles:
+    - wazuh_agent

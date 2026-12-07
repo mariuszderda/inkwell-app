@@ -1,0 +1,12 @@
+# Adres managera Wazuha (wewnętrzny IP w projekcie wazuh-lab, przez VPC peering)
+wazuh_manager_address: ""
+
+# Wersja agenta = wersja managera (agent nie może być nowszy od managera)
+# Sprawdzisz ją na serwerze: sudo /var/ossec/bin/wazuh-control info
+wazuh_agent_version: ""
+
+# Grupa agentów na managerze (wspólna konfiguracja z agent.conf)
+wazuh_agent_group: inkwell
+
+wazuh_repo_url: https://packages.wazuh.com/4.x/apt/
+wazuh_gpg_key_url: https://packages.wazuh.com/key/GPG-KEY-WAZUH
