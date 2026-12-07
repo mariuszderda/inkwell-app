@@ -47,3 +47,24 @@
       - ip_protocol: icmp
     source_ranges: ["{{ gcp_subnet_cidr }}"]
     state: present
+
+- name: Istniejące peeringi sieci
+  ansible.builtin.command: >-
+    gcloud compute networks describe {{ gcp_network_name }}
+    --project={{ gcp_project }}
+    --format=value(peerings[].name)
+  register: existing_peerings
+  changed_when: false
+
+- name: VPC peering do innych projektów
+  ansible.builtin.command: >-
+    gcloud compute networks peerings create {{ item.name }}
+    --project={{ gcp_project }}
+    --network={{ gcp_network_name }}
+    --peer-project={{ item.peer_project }}
+    --peer-network={{ item.peer_network }}
+  loop: "{{ gcp_peerings }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.name not in existing_peerings.stdout.split(';')
+  changed_when: true
