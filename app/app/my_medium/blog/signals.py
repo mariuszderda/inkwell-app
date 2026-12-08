@@ -13,6 +13,8 @@ logger = logging.getLogger("blog.auth")
 
 # Usernames are at most 150 characters; truncate anything longer so a
 # client cannot flood the logs with a huge "username".
+# Field names "srcip" and "srcuser" are deliberate: Wazuh maps these JSON keys
+# to its standard fields (GeoIP lookup, same_srcip correlation, firewall-drop).
 MAX_USERNAME_LENGTH = 150
 
 
@@ -40,8 +42,8 @@ def log_login_failed(sender, credentials, request=None, **kwargs):
         "Login failed",
         extra={
             "event": "login_failed",
-            "username": username,
-            "client_ip": client_ip(request),
+            "srcuser": username,
+            "srcip": client_ip(request),
         },
     )
 
@@ -52,7 +54,7 @@ def log_login_succeeded(sender, request, user, **kwargs):
         "Login succeeded",
         extra={
             "event": "login_succeeded",
-            "username": user.get_username(),
-            "client_ip": client_ip(request),
+            "srcuser": user.get_username(),
+            "srcip": client_ip(request),
         },
     )

@@ -344,9 +344,9 @@ def test_failed_login_is_logged_with_client_ip(client, user, caplog):
     assert record.levelname == "WARNING"
     assert record.getMessage() == "Login failed"
     assert record.event == "login_failed"
-    assert record.username == "alice"
+    assert record.srcuser == "alice"
     # last X-Forwarded-For entry, i.e. the address appended by Traefik
-    assert record.client_ip == "203.0.113.7"
+    assert record.srcip == "203.0.113.7"
     assert "wrong-password" not in str(record.__dict__)
 
 
@@ -362,8 +362,8 @@ def test_successful_login_is_logged(client, user, caplog):
     [record] = _auth_records(caplog)
     assert record.levelname == "INFO"
     assert record.event == "login_succeeded"
-    assert record.username == "alice"
-    assert record.client_ip == "203.0.113.7"
+    assert record.srcuser == "alice"
+    assert record.srcip == "203.0.113.7"
 
 
 def test_client_ip_falls_back_to_remote_addr(client, user, caplog):
@@ -376,4 +376,4 @@ def test_client_ip_falls_back_to_remote_addr(client, user, caplog):
     )
 
     [record] = _auth_records(caplog)
-    assert record.client_ip == "10.42.0.5"
+    assert record.srcip == "10.42.0.5"
