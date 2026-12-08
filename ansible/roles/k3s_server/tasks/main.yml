@@ -10,7 +10,7 @@
     state: directory
     mode: "0755"
 
-- name: Traefik przypięty do mastera
+- name: Traefik przypięty do mastera, z prawdziwym IP klienta
   ansible.builtin.copy:
     dest: /var/lib/rancher/k3s/server/manifests/traefik-config.yaml
     mode: "0600"
@@ -24,6 +24,14 @@
         valuesContent: |-
           nodeSelector:
             node-role.kubernetes.io/control-plane: "true"
+          # Local: ruch z internetu przyjmuje tylko węzeł z Traefikiem (master),
+          # bez podmiany adresu źródłowego (SNAT). Dzięki temu X-Forwarded-For
+          # zawiera prawdziwe IP klienta (logi logowania dla Wazuha).
+          # Wymaga, żeby domena wskazywała na IP mastera; workery przestają
+          # odpowiadać na 80/443.
+          service:
+            spec:
+              externalTrafficPolicy: Local
 - name: cert-manager (instalowany przez k3s)
   ansible.builtin.copy:
     dest: /var/lib/rancher/k3s/server/manifests/cert-manager.yaml
