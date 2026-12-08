@@ -321,3 +321,59 @@ def test_seed_management_command():
     assert User.objects.count() >= 5
     assert Article.objects.count() == 12
     assert Tag.objects.count() > 0
+
+
+
+# --- authentication audit logs for Wazuh (blog/signals.py) ---
+
+
+def _auth_records(caplog):
+    return [r for r in caplog.records if r.name == "blog.auth"]
+
+
+def test_failed_login_is_logged_with_client_ip(client, user, caplog):
+    caplog.set_level("INFO", logger="blog.auth")
+
+    client.post(
+        reverse("blog:login"),
+        {"username": "alice", "password": "wrong-password"},
+        HTTP_X_FORWARDED_FOR="198.51.100.1, 203.0.113.7",
+    )
+
+    [record] = _auth_records(caplog)
+    assert record.levelname == "WARNING"
+    assert record.getMessage() == "Login failed"
+    assert record.event == "login_failed"
+    assert record.srcuser == "alice"
+    # last X-Forwarded-For entry, i.e. the address appended by Traefik
+    assert record.srcip == "203.0.113.7"
+    assert "wrong-password" not in str(record.__dict__)
+
+
+def test_successful_login_is_logged(client, user, caplog):
+    caplog.set_level("INFO", logger="blog.auth")
+
+    client.post(
+        reverse("blog:login"),
+        {"username": "alice", "password": "StrongPassword123!"},
+        HTTP_X_FORWARDED_FOR="203.0.113.7",
+    )
+
+    [record] = _auth_records(caplog)
+    assert record.levelname == "INFO"
+    assert record.event == "login_succeeded"
+    assert record.srcuser == "alice"
+    assert record.srcip == "203.0.113.7"
+
+
+def test_client_ip_falls_back_to_remote_addr(client, user, caplog):
+    caplog.set_level("INFO", logger="blog.auth")
+
+    client.post(
+        reverse("blog:login"),
+        {"username": "alice", "password": "wrong-password"},
+        REMOTE_ADDR="10.42.0.5",
+    )
+
+    [record] = _auth_records(caplog)
+    assert record.srcip == "10.42.0.5"
