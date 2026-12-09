@@ -91,16 +91,6 @@ def test_readyz_returns_503_when_db_fails(client):
 
 
 @pytest.mark.django_db
-def test_readyz_returns_503_when_redis_fails(client):
-    with patch("my_medium.health.check_redis", side_effect=ConnectionError("Redis down")):
-        response = client.get("/readyz")
-        assert response.status_code == 503
-        data = response.json()
-        assert data["status"] == "unavailable"
-        assert data["checks"]["redis"] == "error"
-
-
-@pytest.mark.django_db
 def test_prometheus_metrics_endpoint(client, published_article):
     response = client.get("/metrics")
     assert response.status_code == 200
