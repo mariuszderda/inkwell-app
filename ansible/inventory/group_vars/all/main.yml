@@ -24,7 +24,7 @@ gcp_nodes_sa: "inkwell-nodes@{{ gcp_project }}.iam.gserviceaccount.com"
 
 admin_cidrs:
   - "46.112.84.139/32"
-  - "91.150.215.249"
+  - "91.150.215.249/32"
   - "77.222.229.186/32"
 
 k3s_token: "{{ vault_k3s_token }}"
