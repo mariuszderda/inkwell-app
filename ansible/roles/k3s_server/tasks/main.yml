@@ -52,6 +52,38 @@
           crds:
             enabled: true
 
+- name: Katalog na logi audytu API
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/server/logs
+    state: directory
+    mode: "0750"
+
+- name: Polityka audytu API
+  ansible.builtin.copy:
+    src: audit-policy.yaml
+    dest: /var/lib/rancher/k3s/server/audit-policy.yaml
+    mode: "0600"
+  notify: Restart k3s
+
+- name: Katalog drop-in konfiguracji k3s
+  ansible.builtin.file:
+    path: /etc/rancher/k3s/config.yaml.d
+    state: directory
+    mode: "0755"
+
+- name: Włącz audyt API (drop-in)
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/config.yaml.d/audit.yaml
+    mode: "0600"
+    content: |
+      kube-apiserver-arg:
+        - "audit-policy-file=/var/lib/rancher/k3s/server/audit-policy.yaml"
+        - "audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log"
+        - "audit-log-maxage=7"
+        - "audit-log-maxbackup=3"
+        - "audit-log-maxsize=50"
+  notify: Restart k3s
+
 - name: Zainstaluj k3s (server)
   ansible.builtin.command: /usr/local/bin/k3s-install.sh
   environment:
