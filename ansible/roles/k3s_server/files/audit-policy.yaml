@@ -25,7 +25,11 @@ rules:
     verbs: ["create", "update", "patch", "delete"]
     resources:
       - group: ""
-        resources: ["pods"]
+        resources: ["pods", "pods/ephemeralcontainers"]
+      - group: "apps"
+        resources: ["deployments", "daemonsets", "statefulsets", "replicasets"]
+      - group: "batch"
+        resources: ["jobs", "cronjobs"]
       - group: "rbac.authorization.k8s.io"
         resources: ["roles", "clusterroles", "rolebindings", "clusterrolebindings"]
   - level: Request
