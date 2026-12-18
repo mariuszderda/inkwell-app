@@ -6,6 +6,13 @@
     fail_msg: "Ustaw wazuh_manager_address i wazuh_agent_version (inventory/group_vars/all/wazuh.yml)"
     quiet: true
 
+# Agent instaluje się na świeżej maszynie (przed k3s): cloud-init
+# może jeszcze trzymać blokadę apt.
+- name: Czekaj na zakończenie cloud-init
+  ansible.builtin.command: cloud-init status --wait
+  changed_when: false
+  failed_when: false
+
 - name: Pakiety potrzebne do repozytorium Wazuha
   ansible.builtin.apt:
     name: [gnupg, apt-transport-https, curl, python3-debian]
@@ -79,10 +86,19 @@
 - name: Zastosuj zmiany przed sprawdzeniem połączenia
   ansible.builtin.meta: flush_handlers
 
-- name: Czekaj, aż agent połączy się z managerem
-  ansible.builtin.command: grep -q "status='connected'" /var/ossec/var/run/wazuh-agentd.state
-  register: agent_state
-  until: agent_state.rc == 0
-  retries: 12
-  delay: 5
-  changed_when: false
+# Fail-open: niedziałający Wazuh nie może blokować odbudowy aplikacji
+# (strażnik). Ostrzeżenie zamiast błędu.
+- name: Połączenie z managerem Wazuha
+  block:
+    - name: Czekaj, aż agent połączy się z managerem
+      ansible.builtin.wait_for:
+        path: /var/ossec/var/run/wazuh-agentd.state
+        search_regex: "status='connected'"
+        timeout: 60
+  rescue:
+    - name: Ostrzeżenie, gdy manager Wazuha nie odpowiada
+      ansible.builtin.debug:
+        msg: >-
+          UWAGA: agent nie połączył się z managerem Wazuha ({{ wazuh_manager_address }}).
+          Wdrożenie idzie dalej, ale do czasu naprawy Wazuha zdarzenia
+          z tego węzła nie są analizowane.
