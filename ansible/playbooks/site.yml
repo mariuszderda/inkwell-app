@@ -4,6 +4,11 @@
 - name: Import playbook VM infrastructure
   ansible.builtin.import_playbook: infra-compute.yml
 
+# Agenty przed k3s: czujnik musi działać, zanim powstanie to, co ma obserwować.
+# Inaczej audyt API z pierwszych minut klastra nie trafia do Wazuha
+- name: Import playbook Wazuh agents
+  ansible.builtin.import_playbook: wazuh-agents.yml
+
 - name: Import playbook k3s
   ansible.builtin.import_playbook: k3s.yml
 
@@ -12,6 +17,3 @@
 
 - name: Import test smoke
   ansible.builtin.import_playbook: smoke.yml
-
-- name: Import playbook Wazuh agents
-  ansible.builtin.import_playbook: wazuh-agents.yml

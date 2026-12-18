@@ -84,6 +84,54 @@
         - "audit-log-maxsize=50"
   notify: Restart k3s
 
+# --- audyt od pierwszej linii ---
+# Agent Wazuha musi mieć audit.log otwarty, zanim k3s zacznie do niego pisać:
+# logcollector czyta nowy plik od końca, a pusty plik = koniec to początek.
+# Tylko przy pierwszej instalacji k3s, więc ponowny site.yml nie restartuje agenta.
+- name: Czy k3s jest już zainstalowany
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_binary
+
+- name: Czy jest agent Wazuha
+  ansible.builtin.stat:
+    path: /var/ossec/bin/wazuh-control
+  register: wazuh_agent_binary
+
+- name: Agent Wazuha czyta audit.log od pierwszej linii
+  when:
+    - not k3s_binary.stat.exists
+    - wazuh_agent_binary.stat.exists
+  block:
+    - name: Pusty audit.log przed startem k3s
+      ansible.builtin.file:
+        path: /var/lib/rancher/k3s/server/logs/audit.log
+        state: touch
+        mode: "0600"
+        modification_time: preserve
+        access_time: preserve
+
+    - name: Restart agenta, żeby logcollector otworzył audit.log
+      ansible.builtin.systemd_service:
+        name: wazuh-agent
+        state: restarted
+
+    # Konfiguracja czytania audit.log przychodzi z grupy k3s-master na managerze;
+    # agent może ją dostać chwilę po restarcie i wtedy sam się restartuje.
+    - name: Czekaj, aż logcollector otworzy audit.log
+      ansible.builtin.wait_for:
+        path: /var/ossec/logs/ossec.log
+        search_regex: "Analyzing file: '/var/lib/rancher/k3s/server/logs/audit.log'"
+        timeout: 180
+  # Fail-open, jak w roli wazuh_agent: bez Wazuha k3s i tak ma wystartować.
+  rescue:
+    - name: Ostrzeżenie, gdy agent nie czyta audit.log
+      ansible.builtin.debug:
+        msg: >-
+          UWAGA: agent Wazuha nie otworzył audit.log w 3 min (manager niedostępny
+          albo master poza grupą k3s-master). k3s startuje mimo to: audyt
+          z pierwszych minut klastra nie trafi do Wazuha.
+
 - name: Zainstaluj k3s (server)
   ansible.builtin.command: /usr/local/bin/k3s-install.sh
   environment:
