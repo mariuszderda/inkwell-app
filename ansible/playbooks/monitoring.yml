@@ -1,0 +1,19 @@
+- name: Eksport metryk agentow Wazuha na wezlach klastra
+  hosts: role_k3s_master:role_k3s_worker
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Skonfiguruj kolektor metryk agenta Wazuha
+      ansible.builtin.include_role:
+        name: monitoring
+        tasks_from: wazuh_exporter.yml
+
+- name: Monitoring klastra (Prometheus i Grafana)
+  hosts: role_k3s_master
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Wdroz stos monitoringu i dashboardy
+      ansible.builtin.include_role:
+        name: monitoring
+        tasks_from: stack.yml

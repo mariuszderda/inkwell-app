@@ -17,3 +17,7 @@
 
 - name: Import test smoke
   ansible.builtin.import_playbook: smoke.yml
+
+- name: Import playbook monitoring
+  ansible.builtin.import_playbook: monitoring.yml
+

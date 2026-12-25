@@ -70,6 +70,11 @@ def test_probes_bypass_allowed_hosts_for_kubelet_pod_ip(client, settings):
     ready_resp = client.get("/readyz", HTTP_HOST="10.244.0.42:8000")
     assert ready_resp.status_code == 200
 
+    # Prometheus scrapes with Pod IP in Host header also bypass ALLOWED_HOSTS
+    metrics_resp = client.get("/metrics", HTTP_HOST="10.244.0.42:8000")
+    assert metrics_resp.status_code == 200
+    assert b"django_http_requests" in metrics_resp.content
+
 
 @pytest.mark.django_db
 def test_readyz_healthy(client):

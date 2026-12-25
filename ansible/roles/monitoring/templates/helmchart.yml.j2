@@ -1,0 +1,14 @@
+{% set monitoring_values = lookup('file', k8s_dir + '/monitoring/values.yml') | from_yaml %}
+{% set merged_values = monitoring_values | combine({'grafana': {'adminPassword': grafana_admin_password}}, recursive=True) %}
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: monitoring
+  namespace: kube-system
+spec:
+  repo: https://prometheus-community.github.io/helm-charts
+  chart: kube-prometheus-stack
+  targetNamespace: monitoring
+  createNamespace: true
+  valuesContent: |-
+    {{ merged_values | to_nice_yaml(indent=2) | trim | indent(4) }}

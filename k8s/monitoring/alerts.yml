@@ -1,0 +1,87 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: inkwell-alerts
+  namespace: monitoring
+  labels:
+    app: inkwell-web
+spec:
+  groups:
+    - name: inkwell.rules
+      rules:
+        - alert: InkwellDown
+          expr: absent(up{namespace="inkwell", job="web"} == 1)
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Aplikacja Inkwell nie odpowiada"
+            description: "Prometheus nie widzi zadnego dzialajacego poda web w namespace inkwell od ponad 1 minuty."
+
+        - alert: InkwellHighErrorRate
+          expr: |
+            (
+              sum(rate(django_http_responses_total_by_status_total{namespace="inkwell", status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(django_http_responses_total_by_status_total{namespace="inkwell"}[5m])), 0.001)
+            ) > 0.05
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Wysoki odsetek bledow 5xx w Inkwell"
+            description: "Ponad 5% odpowiedzi HTTP aplikacji Inkwell konczy sie bledem serwera (5xx)."
+
+        - alert: InkwellHighLatency
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (rate(django_http_requests_latency_seconds_by_view_method_bucket{namespace="inkwell"}[5m]))
+            ) > 1
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Wolne odpowiedzi aplikacji Inkwell (p95 > 1s)"
+            description: "95. percentyl czasu odpowiedzi HTTP w Inkwell przekracza 1 sekunde."
+
+        - alert: InkwellPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="inkwell"}[15m]) > 2
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Czeste restarty poda w namespace inkwell"
+            description: "Kontener {{ $labels.container }} w podzie {{ $labels.pod }} zrestartowal sie wiecej niz 2 razy w ciagu 15 minut."
+
+        - alert: InkwellReplicasMismatch
+          expr: |
+            kube_deployment_status_replicas_available{namespace="inkwell", deployment="web"}
+            <
+            kube_deployment_spec_replicas{namespace="inkwell", deployment="web"}
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Za malo gotowych podow web w Inkwell"
+            description: "Liczba dostepnych podow web ({{ $value }}) jest nizsza niz wymagana przez Deployment/HPA od ponad 3 minut."
+
+    - name: wazuh.rules
+      rules:
+        - alert: WazuhAgentDown
+          expr: wazuh_agent_service_active == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Agent Wazuha nie dziala na wezle {{ $labels.node }}"
+            description: "Usluga systemd wazuh-agent na wezle {{ $labels.node }} jest nieaktywna od ponad 1 minuty."
+
+        - alert: WazuhAgentDisconnected
+          expr: wazuh_agent_connected == 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Agent Wazuha rozlaczony na wezle {{ $labels.node }}"
+            description: "Agent Wazuha na wezle {{ $labels.node }} nie ma statusu connected z managerem od ponad 2 minut."

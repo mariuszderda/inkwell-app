@@ -1,0 +1,151 @@
+- name: Sprawdz, czy ustawiono haslo admina Grafany
+  ansible.builtin.assert:
+    that:
+      - grafana_admin_password | default('') | length > 0
+    fail_msg: "Ustaw vault_grafana_admin_password w inventory/group_vars/all/vault.yml"
+    quiet: true
+
+- name: Katalogi na manifesty monitoringu
+  ansible.builtin.file:
+    path: "{{ k8s_remote }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - monitoring
+    - monitoring/dashboards
+
+- name: Wyrenderuj HelmChart dla kube-prometheus-stack
+  ansible.builtin.template:
+    src: helmchart.yml.j2
+    dest: "{{ k8s_remote }}/monitoring/helmchart.yml"
+    mode: "0600"
+  no_log: true
+
+- name: Skopiuj statyczne manifesty monitoringu i dashboard
+  ansible.builtin.copy:
+    src: "{{ k8s_dir }}/{{ item }}"
+    dest: "{{ k8s_remote }}/{{ item }}"
+    mode: "0600"
+  loop:
+    - monitoring/servicemonitor.yml
+    - monitoring/alerts.yml
+    - monitoring/dashboards/inkwell-overview.json
+
+- name: Zastosuj HelmChart kube-prometheus-stack
+  ansible.builtin.command: k3s kubectl apply -f {{ k8s_remote }}/monitoring/helmchart.yml
+  register: helm_apply
+  changed_when: "'created' in helm_apply.stdout or 'configured' in helm_apply.stdout"
+
+- name: Czekaj na CRD Prometheus Operatora (ServiceMonitor i PrometheusRule)
+  ansible.builtin.command: >-
+    k3s kubectl get crd
+    servicemonitors.monitoring.coreos.com
+    prometheusrules.monitoring.coreos.com
+  register: crds_ready
+  until: crds_ready.rc == 0
+  retries: 36
+  delay: 10
+  changed_when: false
+
+- name: Czekaj na Prometheus Operatora (webhook walidacji regul)
+  ansible.builtin.command: k3s kubectl rollout status deployment/monitoring-kube-prometheus-operator -n monitoring --timeout=60s
+  register: operator_ready
+  until: operator_ready.rc == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+
+- name: Czekaj na Grafane
+  ansible.builtin.command: k3s kubectl rollout status deployment/monitoring-grafana -n monitoring --timeout=60s
+  register: grafana_ready
+  until: grafana_ready.rc == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+
+- name: Czekaj na node-exporter na wszystkich wezlach
+  ansible.builtin.command: k3s kubectl rollout status daemonset/monitoring-prometheus-node-exporter -n monitoring --timeout=60s
+  register: node_exporter_ready
+  until: node_exporter_ready.rc == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+
+- name: Czekaj na Prometheusa
+  ansible.builtin.command: k3s kubectl rollout status statefulset/prometheus-monitoring-kube-prometheus-prometheus -n monitoring --timeout=60s
+  register: prometheus_ready
+  until: prometheus_ready.rc == 0
+  retries: 18
+  delay: 10
+  changed_when: false
+
+- name: Zastosuj ServiceMonitor i reguly alertow
+  ansible.builtin.command: >-
+    k3s kubectl apply
+    -f {{ k8s_remote }}/monitoring/servicemonitor.yml
+    -f {{ k8s_remote }}/monitoring/alerts.yml
+  register: monitoring_apply
+  until: monitoring_apply.rc == 0
+  retries: 6
+  delay: 10
+  changed_when: "'created' in monitoring_apply.stdout or 'configured' in monitoring_apply.stdout"
+
+- name: Wgraj dashboard Grafany z pliku JSON jako ConfigMap
+  ansible.builtin.shell: |
+    set -euo pipefail
+    k3s kubectl create configmap inkwell-grafana-dashboard \
+      -n monitoring \
+      --from-file={{ k8s_remote }}/monitoring/dashboards/inkwell-overview.json \
+      --dry-run=client -o yaml | k3s kubectl apply -f -
+    k3s kubectl label configmap inkwell-grafana-dashboard \
+      -n monitoring grafana_dashboard=1 --overwrite
+  args:
+    executable: /bin/bash
+  register: dashboard_apply
+  changed_when: "'created' in dashboard_apply.stdout or 'configured' in dashboard_apply.stdout"
+
+- name: Czekaj az Prometheus zbierze metryki Inkwell (/metrics)
+  ansible.builtin.command: >-
+    k3s kubectl get --raw
+    "/api/v1/namespaces/monitoring/services/http:monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=sum(up%7Bnamespace%3D%22inkwell%22%2Cjob%3D%22web%22%7D)"
+  register: prom_inkwell_up
+  until: >-
+    prom_inkwell_up.rc == 0
+    and (prom_inkwell_up.stdout | from_json).data.result | length > 0
+    and ((prom_inkwell_up.stdout | from_json).data.result[0].value[1] | int) >= 1
+  retries: 12
+  delay: 10
+  changed_when: false
+
+- name: Czekaj az Prometheus zbierze metryki agentow Wazuha
+  ansible.builtin.command: >-
+    k3s kubectl get --raw
+    "/api/v1/namespaces/monitoring/services/http:monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=sum(wazuh_agent_service_active)"
+  register: prom_wazuh_active
+  until: >-
+    prom_wazuh_active.rc == 0
+    and (prom_wazuh_active.stdout | from_json).data.result | length > 0
+  retries: 12
+  delay: 10
+  changed_when: false
+
+- name: Odczytaj liczbe polaczonych agentow Wazuha w Prometheusie
+  ansible.builtin.command: >-
+    k3s kubectl get --raw
+    "/api/v1/namespaces/monitoring/services/http:monitoring-kube-prometheus-prometheus:9090/proxy/api/v1/query?query=sum(wazuh_agent_connected)"
+  register: prom_wazuh_connected
+  changed_when: false
+
+- name: Pobierz liste podow w namespace monitoring
+  ansible.builtin.command: k3s kubectl get pods -n monitoring -o wide
+  register: monitoring_pods
+  changed_when: false
+
+- name: Podsumowanie monitoringu w logach wdrozenia
+  ansible.builtin.debug:
+    msg:
+      - "Inkwell /metrics UP (pody web): {{ (prom_inkwell_up.stdout | from_json).data.result[0].value[1] }}"
+      - "Wazuh aktywne uslugi: {{ (prom_wazuh_active.stdout | from_json).data.result[0].value[1] }}"
+      - "Wazuh polaczone agenty: {{ ((prom_wazuh_connected.stdout | from_json).data.result[0].value[1]) if ((prom_wazuh_connected.stdout | from_json).data.result | length > 0) else 'brak danych' }}"
+      - "{{ monitoring_pods.stdout_lines }}"
+

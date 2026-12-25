@@ -1,0 +1,40 @@
+- name: Katalog dla textfile collectora node-exportera
+  ansible.builtin.file:
+    path: /var/lib/node_exporter/textfile_collector
+    state: directory
+    mode: "0755"
+
+- name: Skrypt eksportujacy metryki agenta Wazuha
+  ansible.builtin.copy:
+    src: wazuh-agent-metrics.sh
+    dest: /usr/local/bin/wazuh-agent-metrics.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Jednostka systemd dla eksportu metryk Wazuha
+  ansible.builtin.copy:
+    src: wazuh-agent-metrics.service
+    dest: /etc/systemd/system/wazuh-agent-metrics.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Timer systemd dla eksportu metryk Wazuha
+  ansible.builtin.copy:
+    src: wazuh-agent-metrics.timer
+    dest: /etc/systemd/system/wazuh-agent-metrics.timer
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Wlacz i uruchom timer metryk Wazuha
+  ansible.builtin.systemd_service:
+    name: wazuh-agent-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Zbierz poczatkowe metryki agenta Wazuha
+  ansible.builtin.command: /usr/local/bin/wazuh-agent-metrics.sh
+  changed_when: false

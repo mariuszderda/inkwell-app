@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: inkwell-web
+  namespace: monitoring
+  labels:
+    app: inkwell-web
+spec:
+  namespaceSelector:
+    matchNames:
+      - inkwell
+  selector:
+    matchLabels:
+      app: web
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

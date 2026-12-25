@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Wazuh agent metrics exporter every 30 seconds
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
