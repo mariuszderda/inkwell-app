@@ -7,8 +7,11 @@ grafana:
   # - na GCP:   przez Ansible z Vaulta (vault_grafana_admin_password)
   sidecar:
     dashboards:
+      resource: configmap
       provider:
         allowUiUpdates: true
+    datasources:
+      resource: configmap
   resources:
     requests:
       cpu: 50m
@@ -38,6 +41,10 @@ alertmanager:
         memory: 64Mi
       limits:
         memory: 128Mi
+
+kube-state-metrics:
+  collectorsExclude:
+    - secrets
 
 # Textfile collector w node-exporter zbiera metryki agentow Wazuha z kazdego wezla
 prometheus-node-exporter:
