@@ -1,0 +1,12 @@
+project_id = "devops-automation-514010"
+region     = "europe-central2"
+zone       = "europe-central2-a"
+
+# Odkomentuj, jeśli uwierzytelniasz się lokalnie przez impersonation:
+# impersonate_service_account = "ansible@devops-automation-514010.iam.gserviceaccount.com"
+
+admin_cidrs = [
+  "46.112.84.139/32",
+  "91.150.215.249/32",
+  "77.222.229.186/32",
+]
