@@ -1,0 +1,69 @@
+# Konfiguracja kube-prometheus-stack dopasowana do k3s/k3d i maszyn e2-medium (GCP)
+
+grafana:
+  adminUser: admin
+  # Haslo admina przekazywane osobno:
+  # - lokalnie: helm upgrade --install ... --set grafana.adminPassword=admin
+  # - na GCP:   przez Ansible z Vaulta (vault_grafana_admin_password)
+  sidecar:
+    dashboards:
+      resource: configmap
+      provider:
+        allowUiUpdates: true
+    datasources:
+      resource: configmap
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    # Pozwala Prometheusowi zbierac ServiceMonitory/reguly z dowolnego namespace (np. inkwell)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 768Mi
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+kube-state-metrics:
+  collectorsExclude:
+    - secrets
+
+# Textfile collector w node-exporter zbiera metryki agentow Wazuha z kazdego wezla
+prometheus-node-exporter:
+  extraArgs:
+    - --collector.textfile.directory=/var/lib/node_exporter/textfile_collector
+  extraHostVolumeMounts:
+    - name: textfile-collector
+      hostPath: /var/lib/node_exporter/textfile_collector
+      mountPath: /var/lib/node_exporter/textfile_collector
+      readOnly: true
+      mountPropagation: HostToContainer
+      type: DirectoryOrCreate
+
+# W k3s te komponenty sa wbudowane w jeden proces k3s (bez nich unikamy falszywych alertow TargetDown)
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false

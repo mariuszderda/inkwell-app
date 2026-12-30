@@ -142,6 +142,9 @@ jobs:
       - name: Testy dymne
         run: ansible-playbook playbooks/smoke.yml
 
+      - name: Monitoring (Prometheus i Grafana)
+        run: ansible-playbook playbooks/monitoring.yml
+
       - name: Usuń regułę firewalla
         if: always()
         run: |

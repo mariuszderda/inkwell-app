@@ -34,9 +34,10 @@ def readyz(request):
 
 class HealthCheckMiddleware:
     """
-    Intercepts /healthz and /readyz before SecurityMiddleware and CommonMiddleware
-    so Kubernetes kubelet probes using the Pod IP in the Host header bypass
-    Django's ALLOWED_HOSTS check (preventing 400 DisallowedHost).
+    Intercepts /healthz, /readyz and /metrics before SecurityMiddleware and
+    CommonMiddleware so Kubernetes kubelet probes and Prometheus scrapes using
+    the Pod IP in the Host header bypass Django's ALLOWED_HOSTS check
+    (preventing 400 DisallowedHost).
     """
 
     def __init__(self, get_response):
@@ -47,4 +48,8 @@ class HealthCheckMiddleware:
             return healthz(request)
         if request.path in ("/readyz", "/readyz/"):
             return readyz(request)
+        if request.path in ("/metrics", "/metrics/"):
+            from django_prometheus.exports import ExportToDjangoView
+
+            return ExportToDjangoView(request)
         return self.get_response(request)

@@ -33,6 +33,7 @@ k3s_server_url: "https://{{ hostvars[groups['role_k3s_master'][0]].networkInterf
 
 postgres_password: "{{ vault_postgres_password }}"
 django_secret_key: "{{ vault_django_secret_key }}"
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
 
 app_image_repo: ghcr.io/mariuszderda/inkwell-web
 app_image_tag: latest
